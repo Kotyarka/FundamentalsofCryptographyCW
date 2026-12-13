@@ -41,9 +41,21 @@ public class RC6Tests
     }
 
     [Fact]
+    public void SymmetricCipherUsesNewKeyForBothDirections()
+    {
+        ISymmetricCipher cipher = new RC6(new byte[16]);
+        Assert.Equal("8FC3A53656B1F778C129DF4E9848A41E", Convert.ToHexString(cipher.Encrypt(new byte[16])));
+        cipher.SetKey(Convert.FromHexString(Key192));
+        var block = Convert.FromHexString(Plain);
+        var encrypted = cipher.Encrypt(block);
+        Assert.Equal("688329D019E505041E52E92AF95291D4", Convert.ToHexString(encrypted));
+        Assert.Equal(Plain, Convert.ToHexString(cipher.Decrypt(encrypted)));
+    }
+
+    [Fact]
     public void CanReuseCipherAndOverwriteInput()
     {
-        IBlockCipher cipher = new RC6(Convert.FromHexString(Key128));
+        ISymmetricCipher cipher = new RC6(Convert.FromHexString(Key128));
         var block = Convert.FromHexString(Plain);
         cipher.EncryptBlock(block, block);
         cipher.DecryptBlock(block, block);

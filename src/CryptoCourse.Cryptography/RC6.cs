@@ -3,47 +3,52 @@ using System.Numerics;
 
 namespace CryptoCourse.Cryptography;
 
-public sealed class RC6 : IBlockCipher
+public sealed class RC6 : ISymmetricCipher
 {
     public int WordSize { get; }
     public int Rounds { get; }
-    public int KeySize { get; }
+    public int KeySize => _key.Length;
     public int BlockSize => 4 * WordBytes;
     private int WordBytes => WordSize / 8;
 
     public ReadOnlySpan<ulong> RoundKeys => _s;
-    private readonly byte[] _key;
+    private byte[] _key = [];
     private readonly ulong[] _s;
     private readonly ulong _mask;
     private readonly int _logW;
 
     public RC6(ReadOnlySpan<byte> key, int wordSize = 32, int rounds = 20)
     {
-        if (key.Length > 255)
-            throw new ArgumentException("Ключ RC6 не может превышать 255 байт.", nameof(key));
         ArgumentOutOfRangeException.ThrowIfNegative(rounds);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(rounds, (Array.MaxLength - 4) / 2);
+        WordSize = wordSize;
+        Rounds = rounds;
+        _mask = ulong.MaxValue >> (64 - wordSize);
+        _logW = BitOperations.Log2((uint)wordSize);
+        _s = new ulong[2 * rounds + 4];
+        ExpandKey(key);
+    }
 
-        var (p, q) = wordSize switch
+    public void SetKey(byte[] key)
+    {
+        ArgumentNullException.ThrowIfNull(key);
+        ExpandKey(key);
+    }
+
+    private void ExpandKey(ReadOnlySpan<byte> key)
+    {
+        if (key.Length > 255)
+            throw new ArgumentException("Ключ RC6 не может превышать 255 байт.", nameof(key));
+
+        var (p, q) = WordSize switch
         {
             16 => (0xB7E1UL, 0x9E37UL),
             32 => (0xB7E15163UL, 0x9E3779B9UL),
             64 => (0xB7E151628AED2A6BUL, 0x9E3779B97F4A7C15UL),
-            _ => throw new ArgumentOutOfRangeException(nameof(wordSize), "Размер слова — 16, 32 или 64 бита.")
+            _ => throw new ArgumentOutOfRangeException(nameof(WordSize), "Размер слова — 16, 32 или 64 бита.")
         };
 
-        WordSize = wordSize;
-        Rounds = rounds;
-        KeySize = key.Length;
         _key = key.ToArray();
-        _mask = ulong.MaxValue >> (64 - wordSize);
-        _logW = BitOperations.Log2((uint)wordSize);
-        _s = new ulong[2 * rounds + 4];
-        ExpandKey(key, p, q);
-    }
-
-    private void ExpandKey(ReadOnlySpan<byte> key, ulong p, ulong q)
-    {
         int count = Math.Max(1, (key.Length + WordBytes - 1) / WordBytes);
         Span<ulong> words = stackalloc ulong[count];
         words.Clear();
