@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="src/CryptoCourse.Contracts/CryptoCourse.Contracts.csproj" />
+  <Project Path="src/CryptoCourse.Cryptography/CryptoCourse.Cryptography.csproj" />
+  <Project Path="src/CryptoCourse.Server/CryptoCourse.Server.csproj" />
+  <Project Path="src/CryptoCourse.Client/CryptoCourse.Client.csproj" />
+  <Project Path="tests/CryptoCourse.Cryptography.Tests/CryptoCourse.Cryptography.Tests.csproj" />
+  <Project Path="tests/CryptoCourse.Server.Tests/CryptoCourse.Server.Tests.csproj" />
+</Solution>

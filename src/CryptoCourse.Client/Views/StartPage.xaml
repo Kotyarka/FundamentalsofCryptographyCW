@@ -1,0 +1,9 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CryptoCourse.Client.Views.StartPage">
+  <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12" Padding="32">
+    <Label Text="CryptoCourse" FontSize="32" FontAttributes="Bold" />
+    <Label Text="Учебное хранилище файлов" FontSize="20" />
+    <Label Text="Каркас клиента готов. Вход и работа с файлами пока недоступны." />
+  </VerticalStackLayout>
+</ContentPage>

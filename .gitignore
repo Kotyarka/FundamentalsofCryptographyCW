@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+.cli/
+TestResults/
+**/data/
+*.user
+*.pfx
+.env
+appsettings.Local.json
