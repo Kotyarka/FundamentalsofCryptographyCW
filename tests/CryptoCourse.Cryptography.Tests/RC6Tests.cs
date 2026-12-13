@@ -82,6 +82,18 @@ public class RC6Tests
     }
 
     [Fact]
+    public void SeparateKeyExpansionMatchesFirstPdfVector()
+    {
+        IKeyExpansion<ulong[]> expansion = new RC6KeyExpansion();
+        ulong[] schedule = expansion.Expand(new byte[16]);
+        Assert.Equal(44, schedule.Length);
+
+        ulong a = 0, b = 0, c = 0, d = 0;
+        new RC6().Encryption(ref a, ref b, ref c, ref d, S: schedule);
+        Assert.Equal((0x36A5C38FUL, 0x78F7B156UL, 0x4EDF29C1UL, 0x1EA44898UL), (a, b, c, d));
+    }
+
+    [Fact]
     public void RegistersMatchFirstPdfVectorWithDefaultParameters()
     {
         var cipher = new RC6(new byte[16]);

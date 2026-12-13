@@ -7,7 +7,7 @@ using CryptoCourse.Cryptography;
 Console.InputEncoding = Encoding.UTF8;
 Console.OutputEncoding = Encoding.UTF8;
 
-Console.Write("Введите текст (до 16 байт UTF-8): ");
+Console.Write("Введите текст: ");
 string text = Console.ReadLine() ?? "";
 
 Console.Write("Введите ключ (до 255 байт UTF-8): ");
@@ -19,17 +19,28 @@ if (Encoding.UTF8.GetByteCount(key) is < 1 or > 255)
     return;
 }
 
-ISymmetricCipher rc6 = new RC6(Encoding.UTF8.GetBytes(key));
-if (Encoding.UTF8.GetByteCount(text) > rc6.BlockSize)
+var cipher = new RC6();
+Console.Write($"Режим ({string.Join(", ", Enum.GetNames<CipherMode>())}): ");
+if (!Enum.TryParse<CipherMode>(Console.ReadLine(), true, out var mode) || !Enum.IsDefined(mode))
 {
-    Console.WriteLine("Текст не помещается в один блок RC6 (16 байт).");
+    Console.WriteLine("Неизвестный режим.");
     return;
 }
 
-var input = new byte[rc6.BlockSize];
-int length = Encoding.UTF8.GetBytes(text, input);
-var encrypted = rc6.Encrypt(input);
-var decrypted = rc6.Decrypt(encrypted);
+Console.Write($"Дополнение ({string.Join(", ", Enum.GetNames<PaddingMode>())}): ");
+if (!Enum.TryParse<PaddingMode>(Console.ReadLine(), true, out var padding) || !Enum.IsDefined(padding))
+{
+    Console.WriteLine("Неизвестное дополнение.");
+    return;
+}
 
+var iv = mode == CipherMode.ECB ? null : System.Security.Cryptography.RandomNumberGenerator.GetBytes(cipher.BlockSize);
+var context = new SymmetricContext(cipher, Encoding.UTF8.GetBytes(key), mode, padding, iv);
+var input = Encoding.UTF8.GetBytes(text);
+var encrypted = await context.EncryptAsync(input);
+var decrypted = await context.DecryptAsync(encrypted, padding == PaddingMode.Zeros ? input.Length : null);
+
+if (iv != null) Console.WriteLine($"IV: {Convert.ToHexString(iv)}");
+if (mode == CipherMode.RandomDelta) Console.WriteLine($"Delta: {Convert.ToHexString(context.Delta)}");
 Console.WriteLine($"Зашифровано: {Convert.ToHexString(encrypted)}");
-Console.WriteLine($"Расшифровано: {Encoding.UTF8.GetString(decrypted, 0, length)}");
+Console.WriteLine($"Расшифровано: {Encoding.UTF8.GetString(decrypted)}");

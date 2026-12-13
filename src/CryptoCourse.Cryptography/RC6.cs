@@ -7,79 +7,42 @@ public sealed class RC6 : ISymmetricCipher
 {
     public int WordSize { get; }
     public int Rounds { get; }
-    public int KeySize => _key.Length;
+    public int KeySize => _key?.Length ?? 0;
     public int BlockSize => 4 * WordBytes;
     private int WordBytes => WordSize / 8;
 
     public ReadOnlySpan<ulong> RoundKeys => _s;
-    private byte[] _key = [];
-    private readonly ulong[] _s;
+    private readonly IKeyExpansion<ulong[]> _expansion;
+    private byte[]? _key;
+    private ulong[] _s = [];
     private readonly ulong _mask;
     private readonly int _logW;
 
     public RC6(ReadOnlySpan<byte> key, int wordSize = 32, int rounds = 20)
+        : this(wordSize, rounds) => InstallKey(key);
+
+    public RC6(int wordSize = 32, int rounds = 20)
     {
-        ArgumentOutOfRangeException.ThrowIfNegative(rounds);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(rounds, (Array.MaxLength - 4) / 2);
+        _expansion = new RC6KeyExpansion(wordSize, rounds);
         WordSize = wordSize;
         Rounds = rounds;
         _mask = ulong.MaxValue >> (64 - wordSize);
         _logW = BitOperations.Log2((uint)wordSize);
-        _s = new ulong[2 * rounds + 4];
-        ExpandKey(key);
     }
 
     public void SetKey(byte[] key)
     {
         ArgumentNullException.ThrowIfNull(key);
-        ExpandKey(key);
+        InstallKey(key);
     }
 
-    private void ExpandKey(ReadOnlySpan<byte> key)
+    private void InstallKey(ReadOnlySpan<byte> key)
     {
-        if (key.Length > 255)
-            throw new ArgumentException("Ключ RC6 не может превышать 255 байт.", nameof(key));
-
-        var (p, q) = WordSize switch
-        {
-            16 => (0xB7E1UL, 0x9E37UL),
-            32 => (0xB7E15163UL, 0x9E3779B9UL),
-            64 => (0xB7E151628AED2A6BUL, 0x9E3779B97F4A7C15UL),
-            _ => throw new ArgumentOutOfRangeException(nameof(WordSize), "Размер слова — 16, 32 или 64 бита.")
-        };
-
+        _s = _expansion.Expand(key);
         _key = key.ToArray();
-        int count = Math.Max(1, (key.Length + WordBytes - 1) / WordBytes);
-        Span<ulong> words = stackalloc ulong[count];
-        words.Clear();
-        for (int k = 0; k < key.Length; k++)
-            words[k / WordBytes] |= (ulong)key[k] << (8 * (k % WordBytes));
-
-        unchecked
-        {
-            _s[0] = p;
-            for (int k = 1; k < _s.Length; k++)
-                _s[k] = (_s[k - 1] + q) & _mask;
-
-            ulong a = 0, b = 0;
-            int i = 0, j = 0;
-            long steps = 3L * Math.Max(_s.Length, count);
-            for (long k = 0; k < steps; k++)
-            {
-                a = _s[i] = RotateLeft(_s[i] + a + b, 3);
-                b = words[j] = RotateLeft(words[j] + a + b, (int)(a + b));
-                i = (i + 1) % _s.Length;
-                j = (j + 1) % count;
-            }
-        }
     }
 
-    private ulong RotateLeft(ulong x, int shift)
-    {
-        x &= _mask;
-        shift &= WordSize - 1;
-        return ((x << shift) | (x >> (WordSize - shift))) & _mask;
-    }
+    private ulong RotateLeft(ulong x, int shift) => RC6Word.RotateLeft(x, shift, WordSize, _mask);
 
     private ulong RotateRight(ulong x, int shift) => RotateLeft(x, unchecked(-shift));
 
@@ -134,9 +97,11 @@ public sealed class RC6 : ISymmetricCipher
         ArgumentOutOfRangeException.ThrowIfNegative(rounds);
         if (keys.IsEmpty)
         {
+            if (_key is null)
+                throw new InvalidOperationException("Сначала установите ключ RC6 через SetKey или SymmetricContext.");
             if (rounds == Rounds)
                 return _s;
-            return new RC6(_key, WordSize, rounds).RoundKeys;
+            return new RC6KeyExpansion(WordSize, rounds).Expand(_key);
         }
 
         if (keys.Length != 2L * rounds + 4)
@@ -191,4 +156,75 @@ public sealed class RC6 : ISymmetricCipher
         for (int i = 0; i < WordBytes; i++)
             bytes[i] = unchecked((byte)(value >> (8 * i)));
     }
+}
+
+internal static class RC6Word
+{
+    internal static ulong RotateLeft(ulong x, int shift, int width, ulong mask)
+    {
+        x &= mask;
+        shift &= width - 1;
+        return ((x << shift) | (x >> (width - shift))) & mask;
+    }
+}
+
+public sealed class RC6KeyExpansion : IKeyExpansion<ulong[]>
+{
+    private int WordSize { get; }
+    private int Rounds { get; }
+    private int WordBytes => WordSize / 8;
+    private readonly ulong _mask;
+
+    public RC6KeyExpansion(int wordSize = 32, int rounds = 20)
+    {
+        if (wordSize is not (16 or 32 or 64))
+            throw new ArgumentOutOfRangeException(nameof(wordSize), "Размер слова — 16, 32 или 64 бита.");
+        ArgumentOutOfRangeException.ThrowIfNegative(rounds);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(rounds, (Array.MaxLength - 4) / 2);
+        WordSize = wordSize;
+        Rounds = rounds;
+        _mask = ulong.MaxValue >> (64 - wordSize);
+    }
+
+    public ulong[] Expand(ReadOnlySpan<byte> key)
+    {
+        if (key.Length > 255)
+            throw new ArgumentException("Ключ RC6 не может превышать 255 байт.", nameof(key));
+
+        var (p, q) = WordSize switch
+        {
+            16 => (0xB7E1UL, 0x9E37UL),
+            32 => (0xB7E15163UL, 0x9E3779B9UL),
+            64 => (0xB7E151628AED2A6BUL, 0x9E3779B97F4A7C15UL),
+            _ => throw new ArgumentOutOfRangeException(nameof(WordSize), "Размер слова — 16, 32 или 64 бита.")
+        };
+
+        var schedule = new ulong[2 * Rounds + 4];
+        int count = Math.Max(1, (key.Length + WordBytes - 1) / WordBytes);
+        Span<ulong> words = stackalloc ulong[count];
+        words.Clear();
+        for (int k = 0; k < key.Length; k++)
+            words[k / WordBytes] |= (ulong)key[k] << (8 * (k % WordBytes));
+
+        unchecked
+        {
+            schedule[0] = p;
+            for (int k = 1; k < schedule.Length; k++)
+                schedule[k] = (schedule[k - 1] + q) & _mask;
+
+            ulong a = 0, b = 0;
+            int i = 0, j = 0;
+            long steps = 3L * Math.Max(schedule.Length, count);
+            for (long k = 0; k < steps; k++)
+            {
+                a = schedule[i] = RotateLeft(schedule[i] + a + b, 3);
+                b = words[j] = RotateLeft(words[j] + a + b, (int)(a + b));
+                i = (i + 1) % schedule.Length;
+                j = (j + 1) % count;
+            }
+        }
+        return schedule;
+    }
+
+    private ulong RotateLeft(ulong x, int shift) => RC6Word.RotateLeft(x, shift, WordSize, _mask);
 }
