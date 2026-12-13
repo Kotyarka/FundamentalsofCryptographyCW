@@ -80,7 +80,6 @@ public sealed class RC6 : IBlockCipher
 
     private ulong Mix(ulong x) => RotateLeft(unchecked(x * (2 * x + 1)), _logW);
 
-    // RC6.pdf, § 2.2, с. 3. Вход и выход — те же четыре регистра.
     public void Encryption(ref ulong A, ref ulong B, ref ulong C, ref ulong D,
         int? r = null, ReadOnlySpan<ulong> S = default)
     {

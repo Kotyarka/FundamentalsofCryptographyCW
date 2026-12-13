@@ -1,3 +1,5 @@
+using Xunit;
+
 namespace CryptoCourse.Cryptography.Tests;
 
 public class RC6Tests
