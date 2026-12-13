@@ -1,4 +1,7 @@
-﻿using System.Text;
+#:property PublishAot=false
+#:project ../src/CryptoCourse.Cryptography/CryptoCourse.Cryptography.csproj
+
+using System.Text;
 using CryptoCourse.Cryptography;
 
 Console.InputEncoding = Encoding.UTF8;
