@@ -14,7 +14,7 @@ namespace CryptoCourse.Server.Tests;
 public class FileEndpointsTests
 {
     [Fact]
-    public async Task UploadAndListKeepUsersFilesSeparate()
+    public async Task UploadListAndDownloadKeepUsersFilesSeparate()
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
@@ -30,6 +30,7 @@ public class FileEndpointsTests
             using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
             const string url = "/api/files";
             const string path = "/docs/тест 1.bin";
+            string ContentUrl(string name) => url + "/content?path=" + Uri.EscapeDataString(name);
             async Task<HttpStatusCode> Upload(string name, byte[] bytes)
             {
                 using var content = new ByteArrayContent(bytes);
@@ -39,26 +40,38 @@ public class FileEndpointsTests
 
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(url)).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, await Upload(path, [1]));
+            Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(ContentUrl(path))).StatusCode);
 
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt.CreateToken(1));
             Assert.Empty((await client.GetFromJsonAsync<FileEntry[]>(url))!);
             var first = Path.Combine(data.FullName, "files", "1");
             Assert.True(Directory.Exists(first));
             foreach (var invalid in new[] { "relative", "/", "/docs/", "/../other", "/docs//file" })
+            {
                 Assert.Equal(HttpStatusCode.BadRequest, await Upload(invalid, [1]));
+                Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(ContentUrl(invalid))).StatusCode);
+            }
             byte[] original = [0, 255, 3];
             Assert.Equal(HttpStatusCode.Created, await Upload(path, original));
             Assert.Equal(HttpStatusCode.Conflict, await Upload(path, [9]));
             Assert.Equal(HttpStatusCode.Created, await Upload("/empty.bin", []));
+            Assert.Empty(await client.GetByteArrayAsync(ContentUrl("/empty.bin")));
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(ContentUrl("/docs"))).StatusCode);
 
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt.CreateToken(2));
             Assert.Empty((await client.GetFromJsonAsync<FileEntry[]>(url))!);
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(ContentUrl(path))).StatusCode);
             Assert.Equal(HttpStatusCode.Created, await Upload(path, [4]));
+            Assert.Equal(new byte[] { 4 }, await client.GetByteArrayAsync(ContentUrl(path)));
             Assert.Equal(original, await File.ReadAllBytesAsync(Path.Combine(first, "docs", "тест 1.bin")));
             var only = Assert.Single((await client.GetFromJsonAsync<FileEntry[]>(url))!);
             Assert.Equal(new FileEntry("/docs/тест 1.bin", 1), only);
 
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt.CreateToken(1));
+            using var download = await client.GetAsync(ContentUrl(path));
+            Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+            Assert.Equal("application/octet-stream", download.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(original, await download.Content.ReadAsByteArrayAsync());
             var entries = await client.GetFromJsonAsync<FileEntry[]>(url);
             Assert.NotNull(entries);
             Assert.Equal(2, entries.Length);
