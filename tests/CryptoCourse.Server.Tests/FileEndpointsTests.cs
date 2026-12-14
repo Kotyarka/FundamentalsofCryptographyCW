@@ -14,7 +14,7 @@ namespace CryptoCourse.Server.Tests;
 public class FileEndpointsTests
 {
     [Fact]
-    public async Task ListReturnsOnlyCurrentUsersFiles()
+    public async Task UploadAndListKeepUsersFilesSeparate()
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
@@ -29,20 +29,32 @@ public class FileEndpointsTests
             await app.StartAsync();
             using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
             const string url = "/api/files";
+            const string path = "/docs/тест 1.bin";
+            async Task<HttpStatusCode> Upload(string name, byte[] bytes)
+            {
+                using var content = new ByteArrayContent(bytes);
+                using var response = await client.PostAsync(url + "?path=" + Uri.EscapeDataString(name), content);
+                return response.StatusCode;
+            }
+
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(url)).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, await Upload(path, [1]));
 
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt.CreateToken(1));
             Assert.Empty((await client.GetFromJsonAsync<FileEntry[]>(url))!);
             var first = Path.Combine(data.FullName, "files", "1");
             Assert.True(Directory.Exists(first));
-            Directory.CreateDirectory(Path.Combine(first, "docs"));
-            await File.WriteAllBytesAsync(Path.Combine(first, "docs", "тест 1.bin"), [1, 2, 3]);
-            await File.WriteAllBytesAsync(Path.Combine(first, "empty.bin"), []);
+            foreach (var invalid in new[] { "relative", "/", "/docs/", "/../other", "/docs//file" })
+                Assert.Equal(HttpStatusCode.BadRequest, await Upload(invalid, [1]));
+            byte[] original = [0, 255, 3];
+            Assert.Equal(HttpStatusCode.Created, await Upload(path, original));
+            Assert.Equal(HttpStatusCode.Conflict, await Upload(path, [9]));
+            Assert.Equal(HttpStatusCode.Created, await Upload("/empty.bin", []));
 
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt.CreateToken(2));
             Assert.Empty((await client.GetFromJsonAsync<FileEntry[]>(url))!);
-            var second = Directory.CreateDirectory(Path.Combine(data.FullName, "files", "2", "docs"));
-            await File.WriteAllBytesAsync(Path.Combine(second.FullName, "тест 1.bin"), [4]);
+            Assert.Equal(HttpStatusCode.Created, await Upload(path, [4]));
+            Assert.Equal(original, await File.ReadAllBytesAsync(Path.Combine(first, "docs", "тест 1.bin")));
             var only = Assert.Single((await client.GetFromJsonAsync<FileEntry[]>(url))!);
             Assert.Equal(new FileEntry("/docs/тест 1.bin", 1), only);
 
@@ -52,6 +64,7 @@ public class FileEndpointsTests
             Assert.Equal(2, entries.Length);
             Assert.Contains(new FileEntry("/docs/тест 1.bin", 3), entries);
             Assert.Contains(new FileEntry("/empty.bin", 0), entries);
+            Assert.Empty(Directory.GetFiles(Path.Combine(data.FullName, "files")));
         }
         finally
         {
