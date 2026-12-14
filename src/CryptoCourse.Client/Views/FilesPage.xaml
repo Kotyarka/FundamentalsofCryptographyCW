@@ -80,11 +80,11 @@
           <VerticalStackLayout Spacing="12">
             <Label Text="Параметры шифрования" FontSize="20" FontAttributes="Bold" />
             <Label Text="Алгоритм" />
-            <Picker x:Name="Algorithm" AutomationId="Algorithm" Title="Алгоритм" />
+            <Picker x:Name="Algorithm" AutomationId="Algorithm" SemanticProperties.Description="Алгоритм" />
             <Label Text="Режим" />
-            <Picker x:Name="Mode" AutomationId="Mode" Title="Режим" />
+            <Picker x:Name="Mode" AutomationId="Mode" SemanticProperties.Description="Режим" />
             <Label Text="Дополнение" />
-            <Picker x:Name="PaddingPicker" AutomationId="Padding" Title="Дополнение" />
+            <Picker x:Name="PaddingPicker" AutomationId="Padding" SemanticProperties.Description="Дополнение" />
             <Label Text="Ключ файла" />
             <Entry x:Name="KeyEntry" AutomationId="Key" IsPassword="True" HeightRequest="42"
                    TextColor="#102D40" BackgroundColor="#F4F7FA" Placeholder="Введите ключ" />
