@@ -1,5 +1,4 @@
-﻿using System.Buffers.Binary;
-using System.Numerics;
+﻿using System.Numerics;
 
 namespace CryptoCourse.Cryptography;
 
@@ -134,13 +133,14 @@ public sealed class RC6 : ISymmetricCipher
         return (ReadWord(input), ReadWord(input[n..]), ReadWord(input[(2 * n)..]), ReadWord(input[(3 * n)..]));
     }
 
-    private ulong ReadWord(ReadOnlySpan<byte> bytes) =>
-        WordSize switch
-        {
-            16 => BinaryPrimitives.ReadUInt16LittleEndian(bytes),
-            32 => BinaryPrimitives.ReadUInt32LittleEndian(bytes),
-            _ => BinaryPrimitives.ReadUInt64LittleEndian(bytes)
-        };
+    private ulong ReadWord(ReadOnlySpan<byte> bytes)
+    {
+        ulong value = 0;
+        for (int i = 0; i < WordBytes; i++)
+            value |= (ulong)bytes[i] << (8 * i);
+
+        return value;
+    }
 
     private void WriteBlock(Span<byte> output, ulong a, ulong b, ulong c, ulong d)
     {
