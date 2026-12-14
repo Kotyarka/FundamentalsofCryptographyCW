@@ -1,0 +1,95 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:contracts="clr-namespace:CryptoCourse.Contracts;assembly=CryptoCourse.Contracts"
+             x:Class="CryptoCourse.Client.Views.FilesPage" BackgroundColor="#EEF3F8">
+  <ContentPage.Resources>
+    <Style TargetType="Label">
+      <Setter Property="TextColor" Value="#29465A" />
+    </Style>
+    <Style TargetType="Picker">
+      <Setter Property="BackgroundColor" Value="#F4F7FA" />
+      <Setter Property="TextColor" Value="#102D40" />
+      <Setter Property="HeightRequest" Value="42" />
+    </Style>
+    <Style TargetType="Button">
+      <Setter Property="BackgroundColor" Value="#164E63" />
+      <Setter Property="TextColor" Value="White" />
+      <Setter Property="CornerRadius" Value="9" />
+    </Style>
+    <Style TargetType="Border">
+      <Setter Property="BackgroundColor" Value="White" />
+      <Setter Property="Stroke" Value="#DCE5EE" />
+      <Setter Property="StrokeShape" Value="RoundRectangle 16" />
+      <Setter Property="Padding" Value="22" />
+    </Style>
+  </ContentPage.Resources>
+  <ScrollView>
+    <VerticalStackLayout Padding="24" Spacing="18" MaximumWidthRequest="1080">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+        <Label Text="CryptoCourse" FontAttributes="Bold" FontSize="23" TextColor="#164E63" />
+        <Label Grid.Column="1" x:Name="Account" AutomationId="Account" HorizontalTextAlignment="End"
+               VerticalOptions="Center" LineBreakMode="TailTruncation" />
+      </Grid>
+      <Grid x:Name="Panels" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
+        <VerticalStackLayout Spacing="16">
+          <Border>
+            <VerticalStackLayout Spacing="12">
+              <Grid ColumnDefinitions="*,Auto">
+                <Label Text="Файлы на сервере" FontSize="20" FontAttributes="Bold" VerticalOptions="Center" />
+                <Button Grid.Column="1" x:Name="RefreshButton" AutomationId="Refresh" Text="Обновить"
+                        Clicked="Refresh" BackgroundColor="#E3F0F3" TextColor="#164E63" />
+              </Grid>
+              <Label x:Name="ListStatus" AutomationId="ListStatus" Text="Получаем список файлов…" />
+              <CollectionView x:Name="Files" AutomationId="Files" SelectionMode="Single"
+                              HeightRequest="248" IsVisible="False">
+                <CollectionView.ItemTemplate>
+                  <DataTemplate x:DataType="contracts:FileEntry">
+                    <Grid Padding="10,12" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                      <VisualStateManager.VisualStateGroups>
+                        <VisualStateGroup Name="CommonStates">
+                          <VisualState Name="Normal" />
+                          <VisualState Name="Selected">
+                            <VisualState.Setters>
+                              <Setter Property="BackgroundColor" Value="#D8EEF2" />
+                            </VisualState.Setters>
+                          </VisualState>
+                        </VisualStateGroup>
+                      </VisualStateManager.VisualStateGroups>
+                      <Label Text="{Binding Path}" LineBreakMode="CharacterWrap" />
+                      <Label Grid.Column="1" Text="{Binding Size, StringFormat='{0:N0} Б'}" />
+                    </Grid>
+                  </DataTemplate>
+                </CollectionView.ItemTemplate>
+              </CollectionView>
+            </VerticalStackLayout>
+          </Border>
+          <Border>
+            <VerticalStackLayout Spacing="12">
+              <Label Text="Локальный файл" FontSize="18" FontAttributes="Bold" />
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                <Button Text="Выбрать файл" AutomationId="ChooseFile" Clicked="ChooseFile" />
+                <Label Grid.Column="1" x:Name="LocalName" AutomationId="LocalName" Text="Файл не выбран"
+                       VerticalOptions="Center" LineBreakMode="CharacterWrap" />
+              </Grid>
+            </VerticalStackLayout>
+          </Border>
+        </VerticalStackLayout>
+        <Border x:Name="Settings" Grid.Row="1">
+          <VerticalStackLayout Spacing="12">
+            <Label Text="Параметры шифрования" FontSize="20" FontAttributes="Bold" />
+            <Label Text="Алгоритм" />
+            <Picker x:Name="Algorithm" AutomationId="Algorithm" Title="Алгоритм" />
+            <Label Text="Режим" />
+            <Picker x:Name="Mode" AutomationId="Mode" Title="Режим" />
+            <Label Text="Дополнение" />
+            <Picker x:Name="PaddingPicker" AutomationId="Padding" Title="Дополнение" />
+            <Label Text="Ключ файла" />
+            <Entry x:Name="KeyEntry" AutomationId="Key" IsPassword="True" HeightRequest="42"
+                   TextColor="#102D40" BackgroundColor="#F4F7FA" Placeholder="Введите ключ" />
+            <Label x:Name="KeyHint" AutomationId="KeyHint" FontSize="13" TextColor="#496375" />
+          </VerticalStackLayout>
+        </Border>
+      </Grid>
+    </VerticalStackLayout>
+  </ScrollView>
+</ContentPage>

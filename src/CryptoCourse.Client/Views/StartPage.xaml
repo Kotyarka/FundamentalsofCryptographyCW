@@ -17,7 +17,7 @@
             <Label Text="CryptoCourse" FontSize="19" FontAttributes="Bold"
                    TextColor="#164E63" VerticalOptions="Center" />
           </HorizontalStackLayout>
-          <Label x:Name="Heading" Text="Вход в хранилище" FontSize="26"
+          <Label Text="Вход в хранилище" FontSize="26"
                  FontAttributes="Bold" TextColor="#102D40" />
           <VerticalStackLayout x:Name="Form" Spacing="12">
             <Label Text="Логин" TextColor="#29465A" />

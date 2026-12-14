@@ -48,9 +48,7 @@ public partial class StartPage : ContentPage
             else if (await _api.LoginAsync(login, password))
             {
                 PasswordEntry.Text = "";
-                Form.IsVisible = false;
-                Heading.Text = "Вход выполнен";
-                ShowStatus($"Вы вошли как {login}.", true);
+                Window.Page = new FilesPage(_api, login);
             }
             else
             {
