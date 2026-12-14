@@ -7,6 +7,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/CryptoCourse.Client/Services/ApiService.cs" Link="ApiService.cs" />
+    <Compile Include="../../src/CryptoCourse.Client/Services/FileEncryptionService.cs" Link="FileEncryptionService.cs" />
+    <Compile Include="../../src/CryptoCourse.Client/Services/FileTransfer.cs" Link="FileTransfer.cs" />
+    <ProjectReference Include="../../src/CryptoCourse.Cryptography/CryptoCourse.Cryptography.csproj" />
     <ProjectReference Include="../../src/CryptoCourse.Server/CryptoCourse.Server.csproj" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />

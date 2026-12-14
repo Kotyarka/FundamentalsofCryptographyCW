@@ -2,7 +2,9 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using CryptoCourse.Client.Services;
+using CryptoCourse.Contracts;
 using CryptoCourse.Cryptography;
+using CryptographicException = System.Security.Cryptography.CryptographicException;
 
 namespace CryptoCourse.Client.Views;
 
@@ -53,10 +55,14 @@ public partial class FilesPage : ContentPage
         KeyHint.Text = $"Вписано {bytes} байт. Для {Algorithm.SelectedItem} нужно {required} Б.";
     }
 
-    private async void Refresh(object? sender, EventArgs e)
+    private async void Refresh(object? sender, EventArgs e) => await RefreshAsync();
+
+    private async Task RefreshAsync()
     {
-        if (!RefreshButton.IsEnabled) return;
         RefreshButton.IsEnabled = false;
+        UploadButton.IsEnabled = false;
+        DownloadButton.IsEnabled = false;
+        Files.SelectedItem = null;
         Files.IsVisible = false;
         ListStatus.IsVisible = true;
         ListStatus.Text = "Получаем список файлов…";
@@ -64,7 +70,6 @@ public partial class FilesPage : ContentPage
         {
             var entries = await _api.GetFilesAsync();
             if (Window?.Page != this) return;
-            Files.SelectedItem = null;
             Files.ItemsSource = entries.OrderBy(file => file.Path).ToArray();
             Files.IsVisible = entries.Length > 0;
             ListStatus.IsVisible = entries.Length == 0;
@@ -83,6 +88,7 @@ public partial class FilesPage : ContentPage
         finally
         {
             RefreshButton.IsEnabled = true;
+            UploadButton.IsEnabled = _localFile != null;
         }
     }
 
@@ -94,11 +100,98 @@ public partial class FilesPage : ContentPage
             if (file is null) return;
             _localFile = file;
             LocalName.Text = _localFile.FileName;
+            UploadButton.IsEnabled = true;
+            Status.Text = "";
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or PermissionException
             or System.Runtime.InteropServices.COMException)
         {
             await DisplayAlertAsync("Выбор файла", "Не удалось открыть файл. Проверьте права доступа.", "ОК");
+        }
+    }
+
+    private void FileSelected(object sender, SelectionChangedEventArgs e) =>
+        DownloadButton.IsEnabled = Files.SelectedItem is FileEntry;
+
+    private async Task<string?> PickFolderAsync()
+    {
+        var picker = new Windows.Storage.Pickers.FolderPicker();
+        picker.FileTypeFilter.Add("*");
+        var handle = WinRT.Interop.WindowNative.GetWindowHandle(Window.Handler!.PlatformView);
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, handle);
+        var folder = await picker.PickSingleFolderAsync();
+        return folder?.Path;
+    }
+
+    private async void Transfer(object sender, EventArgs e)
+    {
+        if (Progress.IsRunning) return;
+        bool upload = sender == UploadButton;
+        var local = _localFile;
+        var remote = Files.SelectedItem as FileEntry;
+        if (upload ? local is null : remote is null) return;
+
+        var key = Encoding.UTF8.GetBytes(KeyEntry.Text ?? "");
+        bool camellia = Algorithm.SelectedIndex == 1;
+        Status.TextColor = Color.FromArgb("#AD2638");
+        if (camellia ? key.Length is not (16 or 24 or 32) : key.Length is < 1 or > 255)
+        {
+            Status.Text = "Проверьте длину ключа в байтах.";
+            KeyEntry.Focus();
+            return;
+        }
+
+        var encryption = new FileEncryptionService(key, camellia ? new Camellia() : new RC6(),
+            (CipherMode)Mode.SelectedItem, (PaddingMode)PaddingPicker.SelectedItem);
+        var transfer = new FileTransfer(_api, encryption);
+        Panels.IsEnabled = LogoutButton.IsEnabled = false;
+        Progress.IsVisible = Progress.IsRunning = true;
+        Status.TextColor = Color.FromArgb("#036CB5");
+        Status.Text = "";
+        try
+        {
+            if (upload)
+            {
+                Status.Text = "Шифрование и загрузка…";
+                await using var input = await local!.OpenReadAsync();
+                await transfer.UploadAsync(local.FileName, input);
+                Status.Text = $"Загружен файл {local.FileName}.koty";
+                await RefreshAsync();
+            }
+            else
+            {
+                string? folder = await PickFolderAsync();
+                if (string.IsNullOrEmpty(folder)) return;
+                Status.Text = "Скачивание и расшифрование…";
+                string saved = await transfer.DownloadAsync(remote!.Path, folder);
+                Status.Text = $"Файл сохранён: {saved}";
+            }
+        }
+        catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await DisplayAlertAsync("Сеанс завершён", "Войдите снова.", "ОК");
+            EndSession();
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or InvalidDataException
+            or CryptographicException or ArgumentException or NotSupportedException or UnauthorizedAccessException
+            or OperationCanceledException or System.Runtime.InteropServices.COMException)
+        {
+            Status.TextColor = Color.FromArgb("#AD2638");
+            Status.Text = error switch
+            {
+                HttpRequestException { StatusCode: HttpStatusCode.Conflict } => "Файл с таким именем уже есть на сервере.",
+                HttpRequestException { StatusCode: HttpStatusCode.NotFound } => "Файл не найден. Обновите список.",
+                HttpRequestException { StatusCode: HttpStatusCode.RequestEntityTooLarge } => "Файл превышает лимит сервера.",
+                HttpRequestException or OperationCanceledException => "Не удалось передать файл. Проверьте соединение.",
+                CryptographicException or EndOfStreamException or ArgumentException => "Проверьте файл, ключ и параметры шифрования.",
+                IOException or InvalidDataException => error.Message,
+                _ => "Не удалось открыть файл или папку. Проверьте права доступа."
+            };
+        }
+        finally
+        {
+            Progress.IsVisible = Progress.IsRunning = false;
+            Panels.IsEnabled = LogoutButton.IsEnabled = true;
         }
     }
 }

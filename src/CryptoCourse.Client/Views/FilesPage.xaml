@@ -29,7 +29,7 @@
         <Label Text="Koty Enhanced Ciphering Service" FontAttributes="Bold" FontSize="23" TextColor="#036CB5" />
         <Label Grid.Row="1" x:Name="Account" AutomationId="Account"
                VerticalOptions="Center" LineBreakMode="TailTruncation" />
-        <Button Grid.Column="1" Grid.RowSpan="2" VerticalOptions="Center" Text="Выйти" AutomationId="Logout" Clicked="Logout"
+        <Button x:Name="LogoutButton" Grid.Column="1" Grid.RowSpan="2" VerticalOptions="Center" Text="Выйти" AutomationId="Logout" Clicked="Logout"
                 BackgroundColor="White" TextColor="#036CB5" BorderColor="#87C6F2" BorderWidth="1" />
       </Grid>
       <Grid x:Name="Panels" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
@@ -43,7 +43,7 @@
               </Grid>
               <Label x:Name="ListStatus" AutomationId="ListStatus" Text="Получаем список файлов…" />
               <CollectionView x:Name="Files" AutomationId="Files" SelectionMode="Single"
-                              HeightRequest="248" IsVisible="False">
+                              HeightRequest="180" IsVisible="False" SelectionChanged="FileSelected">
                 <CollectionView.ItemTemplate>
                   <DataTemplate x:DataType="contracts:FileEntry">
                     <Grid Padding="10,12" ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -63,6 +63,8 @@
                   </DataTemplate>
                 </CollectionView.ItemTemplate>
               </CollectionView>
+              <Button x:Name="DownloadButton" AutomationId="Download" Text="Скачать и расшифровать"
+                      IsEnabled="False" Clicked="Transfer" />
             </VerticalStackLayout>
           </Border>
           <Border>
@@ -73,6 +75,8 @@
                 <Label Grid.Column="1" x:Name="LocalName" AutomationId="LocalName" Text="Файл не выбран"
                        VerticalOptions="Center" LineBreakMode="CharacterWrap" />
               </Grid>
+              <Button x:Name="UploadButton" AutomationId="Upload" Text="Зашифровать и загрузить"
+                      IsEnabled="False" Clicked="Transfer" />
             </VerticalStackLayout>
           </Border>
         </VerticalStackLayout>
@@ -89,8 +93,14 @@
             <Entry x:Name="KeyEntry" AutomationId="Key" IsPassword="True" HeightRequest="42"
                    TextColor="#092F5B" BackgroundColor="#F0F9FF" Placeholder="Введите ключ" />
             <Label x:Name="KeyHint" AutomationId="KeyHint" FontSize="13" TextColor="#315E86" />
+            <Label Text="Для скачивания укажите те же алгоритм, режим, дополнение и ключ, что при загрузке."
+                   FontSize="13" TextColor="#315E86" />
           </VerticalStackLayout>
         </Border>
+      </Grid>
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+        <ActivityIndicator x:Name="Progress" Color="#036CB5" IsVisible="False" />
+        <Label Grid.Column="1" x:Name="Status" AutomationId="TransferStatus" VerticalOptions="Center" />
       </Grid>
     </VerticalStackLayout>
   </ScrollView>
