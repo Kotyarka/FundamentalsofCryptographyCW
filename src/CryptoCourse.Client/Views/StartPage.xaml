@@ -1,40 +1,40 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     x:Class="CryptoCourse.Client.Views.StartPage"
-    BackgroundColor="#EEF3F8">
+    BackgroundColor="#E6F4FF">
   <ScrollView>
     <Grid Padding="20,32" VerticalOptions="Center">
       <Border MaximumWidthRequest="440" Padding="32" BackgroundColor="White"
-              Stroke="#DCE5EE" StrokeShape="RoundRectangle 20">
+              Stroke="#B9DFFA" StrokeShape="RoundRectangle 20">
         <VerticalStackLayout Spacing="20">
-          <HorizontalStackLayout Spacing="10">
-            <Border BackgroundColor="#164E63" StrokeThickness="0" StrokeShape="RoundRectangle 10"
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <Border BackgroundColor="#036CB5" StrokeThickness="0" StrokeShape="RoundRectangle 10"
                     WidthRequest="36" HeightRequest="36">
               <Path Data="M 5,9 V 6 A 5,5 0 0 1 15,6 V 9 M 2,9 H 18 V 21 H 2 Z M 10,13 V 17"
                     Stroke="White" StrokeThickness="2" WidthRequest="21" HeightRequest="23"
                     HorizontalOptions="Center" VerticalOptions="Center" />
             </Border>
-            <Label Text="CryptoCourse" FontSize="19" FontAttributes="Bold"
-                   TextColor="#164E63" VerticalOptions="Center" />
-          </HorizontalStackLayout>
+            <Label Grid.Column="1" Text="Koty Enhanced Ciphering Service" FontSize="18" FontAttributes="Bold"
+                   TextColor="#036CB5" VerticalOptions="Center" />
+          </Grid>
           <Label Text="Вход в хранилище" FontSize="26"
-                 FontAttributes="Bold" TextColor="#102D40" />
+                 FontAttributes="Bold" TextColor="#092F5B" />
           <VerticalStackLayout x:Name="Form" Spacing="12">
-            <Label Text="Логин" TextColor="#29465A" />
+            <Label Text="Логин" TextColor="#174875" />
             <Entry x:Name="LoginEntry" AutomationId="Login" SemanticProperties.Description="Логин"
-                   ReturnType="Next" Completed="FocusPassword" BackgroundColor="#F4F7FA"
-                   TextColor="#102D40" HeightRequest="44" />
-            <Label Text="Пароль" TextColor="#29465A" />
+                   ReturnType="Next" Completed="FocusPassword" BackgroundColor="#F0F9FF"
+                   TextColor="#092F5B" HeightRequest="44" />
+            <Label Text="Пароль" TextColor="#174875" />
             <Entry x:Name="PasswordEntry" AutomationId="Password" SemanticProperties.Description="Пароль"
-                   IsPassword="True" ReturnType="Go" Completed="Login" BackgroundColor="#F4F7FA"
-                   TextColor="#102D40" HeightRequest="44" />
+                   IsPassword="True" ReturnType="Go" Completed="Login" BackgroundColor="#F0F9FF"
+                   TextColor="#092F5B" HeightRequest="44" />
             <Button Text="Войти" Clicked="Login" AutomationId="SignIn" Margin="0,8,0,0"
-                    BackgroundColor="#164E63" TextColor="White" HeightRequest="46" CornerRadius="9" />
+                    BackgroundColor="#036CB5" TextColor="White" HeightRequest="46" CornerRadius="9" />
             <Button Text="Зарегистрироваться" Clicked="Register" AutomationId="Register"
-                    BackgroundColor="White" BorderColor="#B6CBD4" BorderWidth="1"
-                    TextColor="#164E63" HeightRequest="46" CornerRadius="9" />
+                    BackgroundColor="White" BorderColor="#87C6F2" BorderWidth="1"
+                    TextColor="#036CB5" HeightRequest="46" CornerRadius="9" />
           </VerticalStackLayout>
-          <ActivityIndicator x:Name="Progress" IsVisible="False" Color="#164E63" />
+          <ActivityIndicator x:Name="Progress" IsVisible="False" Color="#036CB5" />
           <Label x:Name="Status" AutomationId="Status" IsVisible="False" />
         </VerticalStackLayout>
       </Border>

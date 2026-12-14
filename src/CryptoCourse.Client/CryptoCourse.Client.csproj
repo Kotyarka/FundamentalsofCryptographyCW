@@ -7,7 +7,7 @@
     <SingleProject>true</SingleProject>
     <OutputType>WinExe</OutputType>
     <WindowsPackageType>None</WindowsPackageType>
-    <ApplicationTitle>CryptoCourse</ApplicationTitle>
+    <ApplicationTitle>Koty Enhanced Ciphering Service</ApplicationTitle>
     <ApplicationId>org.cryptocourse.client</ApplicationId>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>

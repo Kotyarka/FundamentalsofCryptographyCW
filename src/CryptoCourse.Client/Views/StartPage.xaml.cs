@@ -77,7 +77,7 @@ public partial class StartPage : ContentPage
     private void ShowStatus(string message, bool success = false)
     {
         Status.Text = message;
-        Status.TextColor = Color.FromArgb(success ? "#087052" : "#AD2638");
+        Status.TextColor = Color.FromArgb(success ? "#0069AD" : "#AD2638");
         Status.IsVisible = true;
     }
 }

@@ -16,5 +16,5 @@ public static class MauiProgram
 public sealed class App(ApiService api) : Application
 {
     protected override Window CreateWindow(IActivationState? activationState) =>
-        new(new Views.StartPage(api)) { Title = "CryptoCourse" };
+        new(new Views.StartPage(api)) { Title = "Koty Enhanced Ciphering Service" };
 }
