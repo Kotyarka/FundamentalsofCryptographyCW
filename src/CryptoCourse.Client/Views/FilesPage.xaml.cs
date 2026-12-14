@@ -50,7 +50,7 @@ public partial class FilesPage : ContentPage
     {
         int bytes = Encoding.UTF8.GetByteCount(KeyEntry.Text ?? "");
         string required = Algorithm.SelectedIndex == 0 ? "1–255" : "16, 24 или 32";
-        KeyHint.Text = $"UTF-8: {bytes} Б. Для {Algorithm.SelectedItem} нужно {required} Б.";
+        KeyHint.Text = $"Вписано {bytes} байт. Для {Algorithm.SelectedItem} нужно {required} Б.";
     }
 
     private async void Refresh(object? sender, EventArgs e)
