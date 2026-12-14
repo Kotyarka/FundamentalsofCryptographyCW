@@ -14,7 +14,7 @@ namespace CryptoCourse.Server.Tests;
 public class FileEndpointsTests
 {
     [Fact]
-    public async Task UploadListAndDownloadKeepUsersFilesSeparate()
+    public async Task FileOperationsKeepUsersFilesSeparate()
     {
         var builder = WebApplication.CreateBuilder();
         builder.Logging.ClearProviders();
@@ -31,6 +31,12 @@ public class FileEndpointsTests
             const string url = "/api/files";
             const string path = "/docs/тест 1.bin";
             string ContentUrl(string name) => url + "/content?path=" + Uri.EscapeDataString(name);
+            async Task<HttpStatusCode> Delete(string name)
+            {
+                using var response = await client.DeleteAsync(url + "?path=" + Uri.EscapeDataString(name));
+                return response.StatusCode;
+            }
+
             async Task<HttpStatusCode> Upload(string name, byte[] bytes)
             {
                 using var content = new ByteArrayContent(bytes);
@@ -40,6 +46,7 @@ public class FileEndpointsTests
 
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(url)).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, await Upload(path, [1]));
+            Assert.Equal(HttpStatusCode.Unauthorized, await Delete(path));
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync(ContentUrl(path))).StatusCode);
 
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt.CreateToken(1));
@@ -49,6 +56,7 @@ public class FileEndpointsTests
             foreach (var invalid in new[] { "relative", "/", "/docs/", "/../other", "/docs//file" })
             {
                 Assert.Equal(HttpStatusCode.BadRequest, await Upload(invalid, [1]));
+                Assert.Equal(HttpStatusCode.BadRequest, await Delete(invalid));
                 Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync(ContentUrl(invalid))).StatusCode);
             }
             byte[] original = [0, 255, 3];
@@ -57,10 +65,12 @@ public class FileEndpointsTests
             Assert.Equal(HttpStatusCode.Created, await Upload("/empty.bin", []));
             Assert.Empty(await client.GetByteArrayAsync(ContentUrl("/empty.bin")));
             Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(ContentUrl("/docs"))).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, await Delete("/docs"));
 
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt.CreateToken(2));
             Assert.Empty((await client.GetFromJsonAsync<FileEntry[]>(url))!);
             Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(ContentUrl(path))).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, await Delete(path));
             Assert.Equal(HttpStatusCode.Created, await Upload(path, [4]));
             Assert.Equal(new byte[] { 4 }, await client.GetByteArrayAsync(ContentUrl(path)));
             Assert.Equal(original, await File.ReadAllBytesAsync(Path.Combine(first, "docs", "тест 1.bin")));
@@ -78,6 +88,16 @@ public class FileEndpointsTests
             Assert.Contains(new FileEntry("/docs/тест 1.bin", 3), entries);
             Assert.Contains(new FileEntry("/empty.bin", 0), entries);
             Assert.Empty(Directory.GetFiles(Path.Combine(data.FullName, "files")));
+
+            Assert.Equal(HttpStatusCode.NoContent, await Delete(path));
+            Assert.False(File.Exists(Path.Combine(first, "docs", "тест 1.bin")));
+            Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(ContentUrl(path))).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, await Delete(path));
+            var remaining = Assert.Single((await client.GetFromJsonAsync<FileEntry[]>(url))!);
+            Assert.Equal(new FileEntry("/empty.bin", 0), remaining);
+
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt.CreateToken(2));
+            Assert.Equal(new byte[] { 4 }, await client.GetByteArrayAsync(ContentUrl(path)));
         }
         finally
         {

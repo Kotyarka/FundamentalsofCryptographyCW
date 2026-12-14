@@ -11,6 +11,7 @@ public static class FileEndpoints
         var files = app.MapGroup("/api/files").RequireAuthorization();
         files.MapGet("", (ClaimsPrincipal user) => ListFiles(root, user));
         files.MapGet("/content", (ClaimsPrincipal user, string path) => Download(root, user, path));
+        files.MapDelete("", (ClaimsPrincipal user, string path) => Delete(root, user, path));
         files.MapPost("", (ClaimsPrincipal user, string path, HttpRequest request, CancellationToken token) =>
             Upload(root, user, path, request.Body, token));
     }
@@ -76,6 +77,16 @@ public static class FileEndpoints
         var stream = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read,
             81920, useAsync: true);
         return Results.File(stream, "application/octet-stream");
+    }
+
+    private static IResult Delete(string root, ClaimsPrincipal user, string path)
+    {
+        var error = ResolvePath(root, user, path, out var target);
+        if (error is not null) return error;
+        if (!File.Exists(target)) return Results.NotFound();
+
+        File.Delete(target);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> Upload(string root, ClaimsPrincipal user, string path,
