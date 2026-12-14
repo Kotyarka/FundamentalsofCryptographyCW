@@ -6,6 +6,9 @@ public enum CipherMode { ECB, CBC, PCBC, CFB, OFB, CTR, RandomDelta }
 
 public sealed class SymmetricContext
 {
+    private const int BufferSize = 64 * 1024;
+    private const int BlocksPerPart = 128;
+
     private readonly ISymmetricCipher _cipher;
     private readonly CipherMode _mode;
     private readonly PaddingMode _padding;
@@ -110,7 +113,7 @@ public sealed class SymmetricContext
                 await output.WriteAsync(header, token);
         }
 
-        int capacity = 65536 / Size * Size;
+        int capacity = BufferSize / Size * Size;
         if (input is MemoryStream && input.Length < capacity)
             capacity = ((int)input.Length / Size + 1) * Size;
         var source = new byte[capacity + Size];
@@ -148,13 +151,13 @@ public sealed class SymmetricContext
         bool independent = _mode is CipherMode.ECB or CipherMode.CTR or CipherMode.RandomDelta ||
                            decrypt && _mode is CipherMode.CBC or CipherMode.CFB;
         int blocks = length / Size;
-        if (!independent || blocks < 256 || Environment.ProcessorCount == 1)
+        int parts = Math.Min(Environment.ProcessorCount, blocks / BlocksPerPart);
+        if (!independent || parts < 2)
         {
             TransformRange(source.AsSpan(0, length), result, state, decrypt);
             return;
         }
 
-        int parts = Math.Min(Environment.ProcessorCount, blocks / 128);
         Parallel.For(0, parts, part =>
         {
             int start = blocks * part / parts * Size;
@@ -207,10 +210,7 @@ public sealed class SymmetricContext
                     if (_mode == CipherMode.PCBC)
                         Xor(input, output, state);
                     else if (_mode == CipherMode.CBC)
-                    {
-                        if (decrypt) input.CopyTo(state);
-                        else output.CopyTo(state);
-                    }
+                        (decrypt ? input : output).CopyTo(state);
                     break;
 
                 case CipherMode.CFB:
@@ -220,8 +220,7 @@ public sealed class SymmetricContext
                     Xor(input, temp, output);
                     if (_mode == CipherMode.CTR) Increment(state, 1);
                     else if (_mode == CipherMode.OFB) temp.CopyTo(state);
-                    else if (decrypt) input.CopyTo(state);
-                    else output.CopyTo(state);
+                    else (decrypt ? input : output).CopyTo(state);
                     break;
             }
         }

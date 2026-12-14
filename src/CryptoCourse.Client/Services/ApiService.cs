@@ -42,9 +42,9 @@ public sealed class ApiService(HttpClient client)
             ?? throw new InvalidDataException("Сервер не вернул список файлов.");
     }
 
-    public async Task UploadAsync(string originalPath, Stream input, CancellationToken token = default)
+    public async Task UploadAsync(string path, Stream input, CancellationToken token = default)
     {
-        using var request = FileRequest(HttpMethod.Post, "api/files?path=" + Uri.EscapeDataString(originalPath + ".koty"));
+        using var request = FileRequest(HttpMethod.Post, "api/files?path=" + Uri.EscapeDataString(path));
         request.Content = new StreamContent(input);
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         using var response = await client.SendAsync(request, token);

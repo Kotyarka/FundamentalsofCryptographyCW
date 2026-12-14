@@ -45,13 +45,12 @@ public class ApiServiceTests
             Assert.Empty(await api.GetFilesAsync());
 
             const string path = "/docs/отчёт & #1.tar.gz";
-            const string encryptedPath = "/docs/отчёт & #1.tar.gz.koty";
             var bytes = new byte[1024 * 1024];
             Random.Shared.NextBytes(bytes);
             await api.UploadAsync(path, new MemoryStream(bytes));
-            Assert.Equal(new FileEntry(encryptedPath, bytes.Length), Assert.Single(await api.GetFilesAsync()));
+            Assert.Equal(new FileEntry(path, bytes.Length), Assert.Single(await api.GetFilesAsync()));
             using var output = new MemoryStream();
-            await api.DownloadAsync(encryptedPath, output);
+            await api.DownloadAsync(path, output);
             Assert.Equal(bytes, output.ToArray());
 
             var duplicate = await Assert.ThrowsAsync<HttpRequestException>(

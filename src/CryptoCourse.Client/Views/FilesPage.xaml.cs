@@ -155,7 +155,7 @@ public partial class FilesPage : ContentPage
                 Status.Text = "Шифрование и загрузка…";
                 await using var input = await local!.OpenReadAsync();
                 await transfer.UploadAsync(local.FileName, input);
-                Status.Text = $"Загружен файл {local.FileName}.koty";
+                Status.Text = $"Загружен файл {local.FileName}{FileTransfer.Extension}";
                 await RefreshAsync();
             }
             else

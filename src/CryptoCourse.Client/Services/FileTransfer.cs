@@ -2,6 +2,8 @@ namespace CryptoCourse.Client.Services;
 
 public sealed class FileTransfer(ApiService api, FileEncryptionService encryption)
 {
+    public const string Extension = ".koty";
+
     private static FileStream TemporaryFile() => new(
         Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()),
         FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 81920,
@@ -12,15 +14,15 @@ public sealed class FileTransfer(ApiService api, FileEncryptionService encryptio
         await using var encrypted = TemporaryFile();
         await Task.Run(() => encryption.EncryptAsync(input, encrypted));
         encrypted.Position = 0;
-        await api.UploadAsync("/" + name, encrypted);
+        await api.UploadAsync("/" + name + Extension, encrypted);
     }
 
     public async Task<string> DownloadAsync(string path, string folder)
     {
         string name = Path.GetFileName(path);
-        if (!name.EndsWith(".koty", StringComparison.Ordinal))
-            throw new InvalidDataException("Выберите файл .koty.");
-        name = name[..^5];
+        if (!name.EndsWith(Extension, StringComparison.Ordinal))
+            throw new InvalidDataException($"Выберите файл {Extension}.");
+        name = name[..^Extension.Length];
         if (string.IsNullOrWhiteSpace(name) || name.EndsWith('.') || name.EndsWith(' ')
             || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
             throw new InvalidDataException("Некорректное имя файла.");
