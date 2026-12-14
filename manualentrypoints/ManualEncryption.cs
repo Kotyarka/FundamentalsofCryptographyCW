@@ -16,8 +16,7 @@ try
 
     bool file = Choose("Данные", "Текст", "Текст", "Файл") == "Файл";
     string input = Read(file ? "Путь к файлу" : "Введите текст");
-    if (cipher is Camellia) Console.WriteLine("Ключ Camellia должен содержать 16, 24 или 32 байта.");
-    var key = ReadKey();
+    var key = ReadKey(cipher);
     var mode = Enum.Parse<CipherMode>(Choose("Режим", "CBC", Enum.GetNames<CipherMode>()));
     var padding = Enum.Parse<PaddingMode>(Choose("Дополнение", "PKCS7", Enum.GetNames<PaddingMode>()));
 
@@ -61,14 +60,34 @@ static string Choose(string prompt, string fallback, params string[] options)
     }
 }
 
-static byte[] ReadKey()
+static byte[] ReadKey(ISymmetricCipher cipher)
 {
-    string value = Read("Ключ (текст или hex:...)");
-    var key = value.StartsWith("hex:", StringComparison.OrdinalIgnoreCase)
-        ? Convert.FromHexString(value[4..]) : Encoding.UTF8.GetBytes(value);
-    if (key.Length is < 1 or > 255)
-        throw new ArgumentException("Ключ должен содержать от 1 до 255 байт.");
-    return key;
+    bool camellia = cipher is Camellia;
+    string required = camellia ? "16, 24 или 32 байта" : "от 1 до 255 байт";
+    if (camellia)
+    {
+        Console.WriteLine($"Введите ключ длиной {required}.");
+        Console.WriteLine("русская букова занимает 2 байта, английская букова или цифера — 1 байт.");
+        Console.WriteLine("Пробел и спецсимволы ASCII (!, @, #) занимают по 1 байту. Другие символы могут занимать больше поэтому лучше не надо.");
+        Console.WriteLine("Для ключа в HEX введите префикс hex: и 32, 48 или 64 шестнадцатеричные цифры.");
+    }
+
+    while (true)
+    {
+        string value = Read(camellia ? "Ключ" : $"Ключ ({required}, текст или hex:...)");
+        try
+        {
+            var key = value.StartsWith("hex:", StringComparison.OrdinalIgnoreCase)
+                ? Convert.FromHexString(value[4..]) : Encoding.UTF8.GetBytes(value);
+            if (camellia ? key.Length is 16 or 24 or 32 : key.Length is >= 1 and <= 255)
+                return key;
+            Console.WriteLine($"Длина ключа в байтах: {key.Length}. Нужно {required}.");
+        }
+        catch (FormatException)
+        {
+            Console.WriteLine("После hex: введите пары шестнадцатеричных цифр без пробелов.");
+        }
+    }
 }
 
 static async Task<bool> TestText(SymmetricContext context, PaddingMode padding, string text)
