@@ -35,6 +35,17 @@ public partial class FilesPage : ContentPage
         Loaded += Refresh;
     }
 
+    private void Logout(object? sender, EventArgs e) => EndSession();
+
+    private void EndSession()
+    {
+        if (Window?.Page != this) return;
+        _api.Logout();
+        KeyEntry.Text = "";
+        _localFile = null;
+        Window.Page = new StartPage(_api);
+    }
+
     private void UpdateKeyHint()
     {
         int bytes = Encoding.UTF8.GetByteCount(KeyEntry.Text ?? "");
@@ -52,6 +63,7 @@ public partial class FilesPage : ContentPage
         try
         {
             var entries = await _api.GetFilesAsync();
+            if (Window?.Page != this) return;
             Files.SelectedItem = null;
             Files.ItemsSource = entries.OrderBy(file => file.Path).ToArray();
             Files.IsVisible = entries.Length > 0;
@@ -60,8 +72,9 @@ public partial class FilesPage : ContentPage
         }
         catch (HttpRequestException error) when (error.StatusCode == HttpStatusCode.Unauthorized)
         {
+            if (Window?.Page != this) return;
             await DisplayAlertAsync("Сеанс завершён", "Войдите снова.", "ОК");
-            Window.Page = new StartPage(_api);
+            EndSession();
         }
         catch (Exception error) when (error is HttpRequestException or OperationCanceledException or IOException or JsonException)
         {

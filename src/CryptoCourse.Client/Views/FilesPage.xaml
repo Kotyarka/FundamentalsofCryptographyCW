@@ -25,10 +25,12 @@
   </ContentPage.Resources>
   <ScrollView>
     <VerticalStackLayout Padding="24" Spacing="18" MaximumWidthRequest="1080">
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
         <Label Text="CryptoCourse" FontAttributes="Bold" FontSize="23" TextColor="#164E63" />
         <Label Grid.Column="1" x:Name="Account" AutomationId="Account" HorizontalTextAlignment="End"
                VerticalOptions="Center" LineBreakMode="TailTruncation" />
+        <Button Grid.Column="2" Text="Выйти" AutomationId="Logout" Clicked="Logout"
+                BackgroundColor="White" TextColor="#164E63" BorderColor="#B6CBD4" BorderWidth="1" />
       </Grid>
       <Grid x:Name="Panels" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
         <VerticalStackLayout Spacing="16">

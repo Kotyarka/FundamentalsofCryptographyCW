@@ -9,6 +9,8 @@ public sealed class ApiService(HttpClient client)
 {
     private AuthenticationHeaderValue? _authorization;
 
+    public void Logout() => _authorization = null;
+
     public async Task<HttpStatusCode> RegisterAsync(string login, string password, CancellationToken token = default)
     {
         using var response = await client.PostAsJsonAsync("api/auth/register", new Credentials(login, password), token);
@@ -17,7 +19,7 @@ public sealed class ApiService(HttpClient client)
 
     public async Task<bool> LoginAsync(string login, string password, CancellationToken token = default)
     {
-        _authorization = null;
+        Logout();
         using var response = await client.PostAsJsonAsync("api/auth/login", new Credentials(login, password), token);
         if (response.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized)
             return false;

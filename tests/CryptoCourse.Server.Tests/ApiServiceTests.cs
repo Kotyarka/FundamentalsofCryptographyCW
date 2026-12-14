@@ -60,6 +60,12 @@ public class ApiServiceTests
                 () => api.DownloadAsync("/missing", Stream.Null));
             Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
 
+            api.Logout();
+            var loggedOut = await Assert.ThrowsAsync<HttpRequestException>(() => api.GetFilesAsync());
+            Assert.Equal(HttpStatusCode.Unauthorized, loggedOut.StatusCode);
+            Assert.True(await api.LoginAsync("student", "test-password"));
+            Assert.Single(await api.GetFilesAsync());
+
             Assert.False(await api.LoginAsync("student", "wrong"));
             var denied = await Assert.ThrowsAsync<HttpRequestException>(() => api.GetFilesAsync());
             Assert.Equal(HttpStatusCode.Unauthorized, denied.StatusCode);
