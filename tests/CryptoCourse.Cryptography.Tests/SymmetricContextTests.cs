@@ -19,26 +19,30 @@ public class SymmetricContextTests
         Assert.Equal(block, await context.DecryptAsync(encrypted, originalLength: block.Length));
     }
 
-    public static TheoryData<CipherMode, PaddingMode> Configurations
+    public static TheoryData<string, CipherMode, PaddingMode> Configurations
     {
         get
         {
-            var data = new TheoryData<CipherMode, PaddingMode>();
+            var data = new TheoryData<string, CipherMode, PaddingMode>();
             foreach (var mode in Enum.GetValues<CipherMode>())
                 foreach (var padding in Enum.GetValues<PaddingMode>())
-                    data.Add(mode, padding);
+                {
+                    data.Add(nameof(RC6), mode, padding);
+                    data.Add(nameof(Camellia), mode, padding);
+                }
             return data;
         }
     }
 
     [Theory]
     [MemberData(nameof(Configurations))]
-    public async Task RoundTripPreservesAllBytes(CipherMode mode, PaddingMode padding)
+    public async Task RoundTripPreservesAllBytes(string algorithm, CipherMode mode, PaddingMode padding)
     {
+        ISymmetricCipher CreateCipher() => algorithm == nameof(RC6) ? new RC6() : new Camellia();
         var key = new byte[16];
         var iv = Enumerable.Range(1, 16).Select(i => (byte)i).ToArray();
-        var sender = new SymmetricContext(new RC6(), key, mode, padding, iv);
-        var receiver = new SymmetricContext(new RC6(), key, mode, padding, iv,
+        var sender = new SymmetricContext(CreateCipher(), key, mode, padding, iv);
+        var receiver = new SymmetricContext(CreateCipher(), key, mode, padding, iv,
             mode == CipherMode.RandomDelta ? sender.Delta : null);
 
         foreach (int length in new[] { 0, 1, 15, 16, 17, 32, 65535, 65536, 65537 })

@@ -11,16 +11,16 @@ Console.OutputEncoding = Encoding.UTF8;
 
 try
 {
-    while (Choose("Алгоритм", "RC6", "RC6", "Camellia") == "Camellia")
-        Console.WriteLine("Camellia пока не реализована. Нажмите Enter для RC6.");
+    string algorithm = Choose("Алгоритм", "RC6", "RC6", "Camellia");
+    ISymmetricCipher cipher = algorithm == "RC6" ? new RC6() : new Camellia();
 
     bool file = Choose("Данные", "Текст", "Текст", "Файл") == "Файл";
     string input = Read(file ? "Путь к файлу" : "Введите текст");
+    if (cipher is Camellia) Console.WriteLine("Ключ Camellia должен содержать 16, 24 или 32 байта.");
     var key = ReadKey();
     var mode = Enum.Parse<CipherMode>(Choose("Режим", "CBC", Enum.GetNames<CipherMode>()));
     var padding = Enum.Parse<PaddingMode>(Choose("Дополнение", "PKCS7", Enum.GetNames<PaddingMode>()));
 
-    var cipher = new RC6();
     var iv = mode == CipherMode.ECB ? null : RandomBytes.GetBytes(cipher.BlockSize);
     var context = new SymmetricContext(cipher, key, mode, padding, iv);
     if (iv != null) Console.WriteLine($"IV: {Convert.ToHexString(iv)}");
